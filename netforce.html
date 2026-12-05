@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알짜힘 연구소 방탈출</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 긴장감 있지만 친절한 실험실 / IDEA: 자물쇠 5개 달린 운동 연구소 금고문 / PICTURE: 방마다 모눈 위 정확한 힘 화살표(SVG)
+   COLOUR: 실험실 청록 + 경고 주황, 힘 화살표는 종류별 고정 색 / TYPE: Do Hyeon 제목 + Noto Sans KR 본문 / LAYOUT: 상단 고정 바, 한 번에 방 하나, 하단 단서 노트 */
+:root{color-scheme:light dark;--bg:light-dark(#eef4f1,#0e1a1c);--card:light-dark(#fff,#15272a);--ink:light-dark(#11292b,#e6f1ee);--mute:light-dark(#4d6664,#9fb6b2);--line:light-dark(#c4d6d1,#2c4447);--teal:light-dark(#137565,#4fc7b1);--acc:light-dark(#c8401f,#ff8a6a);--ok:light-dark(#1b7a3a,#62d38f);--grid:light-dark(#d6e4e0,#24393c);--g:light-dark(#c0392b,#ff7a6b);--f:light-dark(#1f5fbf,#86b8ff);--b:light-dark(#7b2fa8,#d29bff);--r:light-dark(#b86a00,#ffb547);--obj:light-dark(#e7d3b0,#6b5a42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0 0 .4em;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.btn{background:var(--teal);color:light-dark(#fff,#082320);border-color:transparent;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1.5px solid var(--line);padding:8px max(4vw,12px);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.bar h1{font-size:22px;margin:0;flex:1 1 auto}
+.locks{display:flex;gap:6px}
+.lk{width:44px;height:44px;padding:0;font-family:"Do Hyeon";font-size:18px;display:grid;place-items:center}
+.lk.on{border-color:var(--teal)}.lk.done{background:var(--ok);color:light-dark(#fff,#082320);border-color:transparent}
+.lk:disabled{opacity:.45;cursor:default}
+.stat{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-weight:500;font-size:14px;margin-right:4px}
+</style>
+<header class="bar">
+  <h1>알짜힘 연구소 탈출</h1>
+  <div class="locks" id="locks"></div>
+  <div class="stat"><span>시간</span><b id="time">00:00</b></div>
+  <div class="stat"><span>힌트</span><b id="hleft">3</b>/3</div>
+</header>
+
+<style>
+main{max-width:860px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,12px)}
+.panel{display:none}.panel.show{display:block}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,28px)}
+.card h2{font-size:clamp(28px,5vw,40px)}
+.tag{display:inline-block;font-size:14px;font-weight:700;color:var(--acc);margin-bottom:4px}
+.q{font-weight:500}
+.fig{background:light-dark(#f7fbfa,#102124);border:1px solid var(--line);border-radius:12px;margin:14px 0;padding:8px}
+.fig svg{display:block;width:100%;height:auto;max-height:340px}
+.fb{margin-top:12px;padding:10px 14px;border-radius:10px;display:none}
+.fb.bad{display:block;background:light-dark(#fde9e3,#3a1d16);border:1px solid var(--acc)}
+.fb.good{display:block;background:light-dark(#e2f5e8,#143322);border:1px solid var(--ok)}
+.fb.hint{display:block;background:light-dark(#fff6d9,#33301a);border:1px solid light-dark(#d9b84a,#8c7a2c)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.shake{animation:sh .4s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+label.in{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+label.in input{width:7em;min-height:44px;font-size:18px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);text-align:right}
+.items{display:grid;gap:10px;margin-top:12px}
+.it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.ch{display:flex;gap:6px;flex-wrap:wrap}
+.ch button{min-width:64px;padding:6px 8px;font-size:15px}
+.ch button.sel{background:var(--teal);color:light-dark(#fff,#082320);border-color:transparent}
+.grp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.grp>span{font-weight:700;min-width:5.5em}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.opt{padding:8px;text-align:left;display:block;height:auto}
+.opt.sel{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal)}
+.opt b{font-family:"Do Hyeon";font-size:20px}
+.legend{font-size:14px;color:var(--mute)}
+.code{font-family:"Do Hyeon";font-size:40px;letter-spacing:.3em;text-align:center;width:100%;max-width:300px;min-height:60px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.code:disabled{opacity:.4}
+@media(max-width:600px){.it{grid-template-columns:1fr}.opts{grid-template-columns:1fr}.bar h1{font-size:19px;flex-basis:100%}}
+</style>
+<main>
+<section class="panel show" id="p-intro"><div class="card">
+  <span class="tag">상황</span>
+  <h2>운동 연구소에 갇혔다!</h2>
+  <p>실험 장치가 멈추면서 연구소의 금고문이 잠겼습니다. 문에는 <b>자물쇠 5개</b>가 달려 있습니다. 방 다섯 곳의 문제를 풀면 자물쇠 뒤에 적힌 <b>숫자 단서</b>를 얻을 수 있어요.</p>
+  <p>마지막 금고문에서는 먼저 <b>오개념 감지기</b>를 통과한 뒤, 단서 숫자를 <b>방 번호 순서대로</b> 입력해야 합니다.</p>
+  <p class="legend">힌트는 모두 3번 쓸 수 있고, 이미 본 방의 힌트는 다시 봐도 줄지 않아요.</p>
+  <div class="row"><button class="btn" id="start">연구소 탐색 시작</button></div>
+</div></section>
+
+<section class="panel" id="p-1"><div class="card" id="c-1">
+  <span class="tag">1번 방 · 힘 합성실</span>
+  <h2>알짜힘을 구하라</h2>
+  <p class="q">상자에 두 힘이 작용합니다. 각 상자에 작용하는 <b>알짜힘</b>을 구하세요. (모눈 1칸 = 1 N)</p>
+  <div class="fig"><svg id="s1" viewBox="0 0 400 300" role="img" aria-label="(가) 오른쪽으로 3 N과 5 N, (나) 오른쪽으로 7 N과 왼쪽으로 3 N"></svg></div>
+  <label class="in">① (가)의 알짜힘 크기 <input id="a1a" inputmode="numeric" autocomplete="off"> N (오른쪽)</label>
+  <label class="in">② (나)의 알짜힘 크기 <input id="a1b" inputmode="numeric" autocomplete="off"> N</label>
+  <div class="grp"><span>③ (나)의 방향</span><span class="ch" id="d1"></span></div>
+  <div class="fb" id="f-1"></div>
+  <div class="row"><button class="btn" data-check="1">확인</button><button data-hint="1">힌트 보기</button></div>
+</div></section>
+
+<section class="panel" id="p-2"><div class="card" id="c-2">
+  <span class="tag">2번 방 · 줄다리기 훈련장</span>
+  <h2>줄은 어디로 움직일까?</h2>
+  <p class="q">A팀은 왼쪽으로, B팀은 오른쪽으로 줄을 당깁니다. 그림의 숫자는 각 학생이 줄을 당기는 힘의 크기입니다.</p>
+  <div class="fig"><svg id="s2" viewBox="0 0 400 190" role="img" aria-label="A팀 120 N, 80 N이 왼쪽으로, B팀 150 N, 50 N이 오른쪽으로 당김"></svg></div>
+  <label class="in">① 줄에 작용하는 알짜힘의 크기 <input id="a2" inputmode="numeric" autocomplete="off"> N</label>
+  <div class="grp"><span>② 줄은?</span><span class="ch" id="d2"></span></div>
+  <div class="fb" id="f-2"></div>
+  <div class="row"><button class="btn" data-check="2">확인</button><button data-hint="2">힌트 보기</button></div>
+</div></section>
+
+<section class="panel" id="p-3"><div class="card" id="c-3">
+  <span class="tag">3번 방 · 운동 예측실</span>
+  <h2>빨라질까, 느려질까?</h2>
+  <p class="q">각 장면에서 물체의 <b>빠르기</b>가 어떻게 변하는지 고르세요. 6개를 모두 맞게 골라야 자물쇠가 열립니다.</p>
+  <div class="items" id="items3"></div>
+  <div class="fb" id="f-3"></div>
+  <div class="row"><button class="btn" data-check="3">확인</button><button data-hint="3">힌트 보기</button></div>
+</div></section>
+
+<section class="panel" id="p-4"><div class="card" id="c-4">
+  <span class="tag">4번 방 · 회전 관찰실</span>
+  <h2>무엇이 변할까?</h2>
+  <p class="q">각 장면에서 물체의 운동이 어떻게 변하는지 고르세요. 6개를 모두 맞게 골라야 자물쇠가 열립니다.</p>
+  <div class="items" id="items4"></div>
+  <div class="fb" id="f-4"></div>
+  <div class="row"><button class="btn" data-check="4">확인</button><button data-hint="4">힌트 보기</button></div>
+</div></section>
+
+<section class="panel" id="p-5"><div class="card" id="c-5">
+  <span class="tag">5번 방 · 수레 실험대</span>
+  <h2>움직이는 수레의 미래</h2>
+  <p class="q">수레가 <b>오른쪽으로 운동하고 있습니다</b>. 수레에는 줄이 당기는 힘 10 N과 마찰력 4 N이 작용합니다. (모눈 1칸 = 2 N)</p>
+  <div class="fig"><svg id="s5" viewBox="0 0 380 190" role="img" aria-label="오른쪽으로 운동하는 수레에 오른쪽으로 당기는 힘 10 N, 바닥에서 왼쪽으로 마찰력 4 N"></svg></div>
+  <p class="legend"><span style="color:var(--f)">■</span> 당기는 힘 10 N &nbsp; <span style="color:var(--r)">■</span> 마찰력 4 N &nbsp; ● 작용점</p>
+  <label class="in">① 수레에 작용하는 알짜힘의 크기 <input id="a5" inputmode="numeric" autocomplete="off"> N</label>
+  <div class="grp"><span>② 알짜힘 방향</span><span class="ch" id="d5a"></span></div>
+  <div class="grp"><span>③ 수레는?</span><span class="ch" id="d5b"></span></div>
+  <div class="fb" id="f-5"></div>
+  <div class="row"><button class="btn" data-check="5">확인</button><button data-hint="5">힌트 보기</button></div>
+</div></section>
+
+
+<section class="panel" id="p-v"><div class="card" id="c-v">
+  <span class="tag">금고문</span>
+  <h2>1단계: 오개념 감지기</h2>
+  <p class="q">네 문장을 모두 바르게 판단해야 비밀번호 입력판이 켜집니다.</p>
+  <div class="items" id="ox"></div>
+  <div class="fb" id="f-ox"></div>
+  <div class="row"><button class="btn" id="oxbtn">판정</button></div>
+  <h2 style="margin-top:28px">2단계: 비밀번호</h2>
+  <p class="q">단서 숫자를 <b>1번 방부터 5번 방 순서대로</b> 입력하세요.</p>
+  <div class="row"><input class="code" id="code" maxlength="5" inputmode="numeric" autocomplete="off" disabled aria-label="비밀번호 다섯 자리"><button class="btn" id="open" disabled>문 열기</button></div>
+  <div class="fb" id="f-v"></div>
+</div></section>
+
+<section class="panel" id="p-end"><div class="card">
+  <span class="tag">탈출 성공</span>
+  <h2>금고문이 열렸다!</h2>
+  <p id="grade" style="font-size:20px;font-weight:700;color:var(--teal)"></p>
+  <p id="sum"></p>
+  <h3 style="font-size:24px">탈출하면서 배운 것</h3>
+  <ul>
+    <li><b>알짜힘</b>은 한 물체에 작용하는 모든 힘을 합한 힘이다. 같은 방향의 힘은 더하고, 반대 방향의 힘은 큰 힘에서 작은 힘을 뺀다.</li>
+    <li>알짜힘이 0이면 운동 상태가 변하지 않는다. 정지한 물체는 계속 정지해 있고, 움직이던 물체는 같은 빠르기로 곧게 운동한다.</li>
+    <li>알짜힘이 운동 방향과 같으면 빨라지고, 운동 방향과 반대이면 느려진다.</li>
+    <li>알짜힘이 운동 방향과 수직이면 운동 방향만 변하고, 비스듬하면 빠르기와 운동 방향이 모두 변한다.</li>
+  </ul>
+  <div class="row"><button class="btn" id="again">다시 도전하기</button></div>
+</div></section>
+</main>
+
+<style>
+.note{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1.5px solid var(--line);padding:8px max(4vw,12px) calc(8px + env(safe-area-inset-bottom))}
+.note b{font-family:"Do Hyeon";font-weight:400;font-size:17px;margin-right:8px}
+.slots{display:inline-flex;gap:6px;vertical-align:middle;flex-wrap:wrap}
+.slot{width:48px;height:48px;border:1.5px dashed var(--line);border-radius:10px;display:grid;place-items:center;font-family:"Do Hyeon";font-size:24px;position:relative}
+.slot small{position:absolute;top:1px;left:4px;font:11px "Noto Sans KR";color:var(--mute)}
+.slot.got{border-style:solid;border-color:var(--ok);color:var(--ok)}
+</style>
+<footer class="note"><b>단서 노트</b><span class="slots" id="slots"></span></footer>
+
+<script>
+{
+const CLUE=[5,1,7,3,8];
+const SP=['빨라진다','느려진다','일정하다'];
+const IT3=[
+ ['나무에서 떨어지는 사과 (중력이 운동 방향과 같은 방향으로 작용)',0],
+ ['굴러가던 공 (마찰력이 운동 방향과 반대 방향으로 작용)',1],
+ ['얼음판 위에서 알짜힘이 0인 채로 곧게 미끄러지는 퍽',2],
+ ['정지해 있던 수레를 오른쪽으로 계속 밀 때',0],
+ ['위로 던져 올린 공이 올라가는 동안 (중력은 아래쪽으로 작용)',1],
+ ['우주 공간에서 아무 힘도 받지 않고 날아가는 탐사선',2]];
+const MV=['방향만 변함','빠르기와 방향 모두 변함'];
+const IT4=[
+ ['지구 주위를 일정한 빠르기로 도는 인공위성',0],
+ ['비스듬히 던져 올린 공',1],
+ ['일정한 빠르기로 도는 회전목마의 목마',0],
+ ['앞뒤로 흔들리는 바이킹 배',1],
+ ['일정한 빠르기로 도는 선풍기 날개 끝',0],
+ ['비스듬히 차올린 축구공',1]];
+const OX=[
+ ['알짜힘은 한 물체에 작용하는 모든 힘을 합한 힘이다.',true],
+ ['알짜힘이 0이면 움직이던 물체는 곧 멈춘다.',false],
+ ['운동 방향과 같은 방향으로 알짜힘이 작용하면 물체가 점점 빨라진다.',true],
+ ['인공위성처럼 운동 방향만 바뀌는 물체에는 힘이 작용하지 않는다.',false]];
+const HINT={
+ 1:'같은 방향의 두 힘은 더해요. 반대 방향의 두 힘은 큰 힘에서 작은 힘을 빼고, 방향은 큰 힘의 방향이에요.',
+ 2:'A팀이 당기는 힘의 합과 B팀이 당기는 힘의 합을 각각 구해서 비교해 보세요.',
+ 3:'알짜힘이 운동 방향과 같으면 빨라지고, 반대이면 느려지고, 0이면 빠르기가 일정해요.',
+ 4:'알짜힘이 운동 방향과 수직이면 운동 방향만 변해요. 비스듬하면 빠르기와 운동 방향이 모두 변해요. 원을 그리며 일정하게 도는지, 빠르기도 달라지는지 떠올려 보세요.',
+ 5:'먼저 반대 방향인 두 힘으로 알짜힘을 구하세요. 그다음 알짜힘의 방향을 수레의 운동 방향과 비교해 보세요.'};
+let S;
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const num=v=>parseFloat(String(v).trim().replace(',','.'));
+const near=(a,b)=>Math.abs(a-b)<0.011;
+
+function arrow(x1,y1,x2,y2,c,w=3.5){
+  const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,h=11,hw=6;
+  const bx=x2-ux*h,by=y2-uy*h;
+  return `<line x1="${x1}" y1="${y1}" x2="${bx}" y2="${by}" style="stroke:var(${c});stroke-width:${w}" stroke-linecap="round"/>`+
+  `<polygon points="${x2},${y2} ${bx-uy*hw},${by+ux*hw} ${bx+uy*hw},${by-ux*hw}" style="fill:var(${c})"/>`;
+}
+const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="4" style="fill:var(--ink)"/>`;
+const txt=(x,y,s,o='')=>`<text x="${x}" y="${y}" style="fill:var(--ink);font:14px 'Noto Sans KR',sans-serif" ${o}>${s}</text>`;
+const bold=(x,y,s,o='')=>txt(x,y,`<tspan style="font-weight:700">${s}</tspan>`,o);
+function grid(x0,y0,w,h,sx,sy){let g='';for(let x=x0;x<=x0+w+.1;x+=sx)g+=`<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0+h}" style="stroke:var(--grid)"/>`;for(let y=y0;y<=y0+h+.1;y+=sy)g+=`<line x1="${x0}" y1="${y}" x2="${x0+w}" y2="${y}" style="stroke:var(--grid)"/>`;return g;}
+
+/* 1번 방: 1칸 = 20 px = 1 N */
+(function(){
+  let s=grid(20,10,360,280,20,20);
+  s+=bold(30,32,'(가)')+`<rect x="100" y="50" width="60" height="60" rx="4" style="fill:var(--obj);stroke:var(--ink);stroke-width:1.5"/>`;
+  s+=arrow(160,70,220,70,'--f')+dot(160,70)+bold(232,75,'3 N');
+  s+=arrow(160,90,260,90,'--f')+dot(160,90)+bold(272,95,'5 N');
+  s+=`<line x1="20" y1="150" x2="380" y2="150" style="stroke:var(--line);stroke-width:2"/>`;
+  s+=bold(30,178,'(나)')+`<rect x="160" y="190" width="60" height="60" rx="4" style="fill:var(--obj);stroke:var(--ink);stroke-width:1.5"/>`;
+  s+=arrow(220,220,360,220,'--f')+dot(220,220)+bold(290,210,'7 N','text-anchor="middle"');
+  s+=arrow(160,220,100,220,'--g')+dot(160,220)+bold(130,210,'3 N','text-anchor="middle"');
+  $('s1').innerHTML=s;
+})();
+/* 2번 방: 줄다리기 */
+(function(){
+  let s=`<line x1="20" y1="112" x2="380" y2="112" style="stroke:var(--r);stroke-width:4" stroke-linecap="round"/>`;
+  s+=`<line x1="200" y1="70" x2="200" y2="160" style="stroke:var(--mute);stroke-dasharray:5 5"/>`+`<rect x="194" y="104" width="12" height="16" style="fill:var(--acc)"/>`;
+  [[70,'120 N'],[130,'80 N'],[270,'150 N'],[330,'50 N']].forEach(([x,l])=>{
+    s+=`<circle cx="${x}" cy="76" r="11" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/><rect x="${x-12}" y="90" width="24" height="44" rx="8" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>`;
+    s+=`<rect x="${x-26}" y="34" width="52" height="24" rx="6" style="fill:var(--bg);stroke:var(--teal)"/>`+bold(x,51,l,'text-anchor="middle"');
+  });
+  s+=txt(100,168,'A팀 (왼쪽으로 당김)','text-anchor="middle"')+txt(300,168,'B팀 (오른쪽으로 당김)','text-anchor="middle"');
+  $('s2').innerHTML=s;
+})();
+/* 5번 방: 1칸 = 20 px = 2 N */
+(function(){
+  let s=grid(20,20,340,160,20,20);
+  s+=`<line x1="10" y1="150" x2="370" y2="150" style="stroke:var(--ink);stroke-width:2"/>`;
+  s+=`<rect x="140" y="80" width="80" height="50" rx="4" style="fill:var(--obj);stroke:var(--ink);stroke-width:1.5"/>`;
+  s+=`<circle cx="158" cy="140" r="10" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/><circle cx="202" cy="140" r="10" style="fill:var(--card);stroke:var(--ink);stroke-width:1.5"/>`;
+  s+=txt(180,48,'운동 방향 →','text-anchor="middle" style="fill:var(--mute);font:14px sans-serif"');
+  s+=arrow(220,100,320,100,'--f')+dot(220,100)+bold(330,105,'10 N');
+  s+=arrow(158,150,118,150,'--r')+dot(158,150)+bold(100,172,'4 N','text-anchor="middle"');
+  $('s5').innerHTML=s;
+})();
+
+function chs(id,list,key,val){$(id).innerHTML=list.map((d,i)=>`<button data-${key}="${i}" class="${val===i?'sel':''}">${d}</button>`).join('');}
+function items(id,arr,cats,sel,key){
+  $(id).innerHTML=arr.map((it,i)=>`<div class="it"><div>${i+1}. ${it[0]}</div><div class="ch">${cats.map((n,k)=>`<button data-${key}="${i}" data-k="${k}" class="${sel[i]===k?'sel':''}" aria-pressed="${sel[i]===k}">${n}</button>`).join('')}</div></div>`).join('');
+}
+function renderAll(){
+  chs('d1',['왼쪽','오른쪽'],'d1',S.d1);chs('d2',['왼쪽으로 움직인다','움직이지 않는다','오른쪽으로 움직인다'],'d2',S.d2);
+  chs('d5a',['왼쪽','오른쪽'],'d5a',S.d5a);chs('d5b',SP,'d5b',S.d5b);
+  items('items3',IT3,SP,S.s3,'i3');items('items4',IT4,MV,S.s4,'i4');renderOX();
+}
+function renderOX(){
+  $('ox').innerHTML=OX.map((o,i)=>`<div class="it"><div>${i+1}. ${o[0]}</div><div class="ch">${['O','X'].map(v=>`<button data-ox="${i}" data-v="${v}" class="${S.ox[i]===(v==='O')?'sel':''}" ${S.oxDone?'disabled':''}>${v}</button>`).join('')}</div></div>`).join('');
+}
+function renderTop(){
+  $('locks').innerHTML=[0,1,2,3,4].map(i=>`<button class="lk ${S.solved[i]?'done':''}" data-go="${i+1}" ${(i>S.reach||!S.t0)?'disabled':''} aria-label="${i+1}번 방${S.solved[i]?' 열림':''}">${S.solved[i]?'✓':i+1}</button>`).join('');
+  $('slots').innerHTML=CLUE.map((c,i)=>`<span class="slot ${S.solved[i]?'got':''}"><small>${i+1}</small>${S.solved[i]?c:''}</span>`).join('');
+  $('hleft').textContent=S.hints;
+}
+function go(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('show',p.id==='p-'+id));
+  document.querySelectorAll('.lk').forEach(b=>b.classList.toggle('on',b.dataset.go==String(id)));
+  window.scrollTo({top:0});
+}
+function tick(){const s=Math.floor((Date.now()-S.t0)/1000);$('time').textContent=pad(Math.floor(s/60))+':'+pad(s%60);}
+function reset(){
+  S={t0:0,timer:null,hints:3,seen:new Set(),wrong:0,solved:[0,0,0,0,0],reach:0,d1:-1,d2:-1,d5a:-1,d5b:-1,s3:Array(6).fill(-1),s4:Array(6).fill(-1),ox:Array(4).fill(null),oxDone:false};
+  document.querySelectorAll('input').forEach(i=>{i.value='';});
+  document.querySelectorAll('.fb').forEach(f=>{f.className='fb';f.textContent='';});
+  document.querySelectorAll('[data-check]').forEach(b=>{b.textContent='확인';b.dataset.next='';});
+  $('code').disabled=true;$('open').disabled=true;$('oxbtn').disabled=false;$('time').textContent='00:00';
+  renderAll();renderTop();go('intro');
+}
+function fb(n,cls,msg){const f=$('f-'+n);f.className='fb '+cls;f.innerHTML=msg;}
+function shake(id){const c=$(id);c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');}
+function wrong(n,msg){S.wrong++;fb(n,'bad',msg);shake('c-'+n);}
+function solve(n,extra=''){
+  S.solved[n-1]=1;S.reach=Math.max(S.reach,n);
+  fb(n,'good',`${extra}<b>딸깍! 자물쇠가 열렸어요.</b> 자물쇠 뒤에 숫자 <b style="font-size:22px">${CLUE[n-1]}</b> 이(가) 적혀 있습니다.`);
+  const b=document.querySelector(`[data-check="${n}"]`);b.textContent=n<5?'다음 방으로':'금고문으로';b.dataset.next='1';
+  renderTop();
+}
+function sortCheck(n,sel,arr){
+  const blank=sel.filter(v=>v<0).length;
+  if(blank)return fb(n,'bad',`아직 고르지 않은 장면이 ${blank}개 있어요.`);
+  const bad=sel.filter((v,i)=>v!==arr[i][1]).length;
+  return bad?wrong(n,`${arr.length}개 중 <b>${bad}개</b>가 틀렸어요. 어떤 장면인지는 직접 찾아보세요.`):solve(n);
+}
+function check(n){
+  if(n===1){
+    const a=num($('a1a').value),b=num($('a1b').value);
+    if(isNaN(a)||isNaN(b)||S.d1<0)return fb(1,'bad','두 칸에 숫자를 입력하고 (나)의 방향도 골라 주세요.');
+    const ms=[];
+    if(!near(a,8))ms.push(near(a,2)?'①: 같은 방향의 두 힘은 빼는 게 아니라 더해요.':'①: (가)의 두 힘은 같은 방향이에요. 두 힘을 어떻게 합칠지 생각해 보세요.');
+    if(!near(b,4))ms.push(near(b,10)?'②: 반대 방향의 두 힘은 더하는 게 아니라 빼요.':'②: (나)의 두 힘은 반대 방향이에요. 큰 힘에서 작은 힘을 빼 보세요.');
+    if(S.d1!==1)ms.push('③: 알짜힘의 방향은 두 힘 중 큰 힘의 방향이에요.');
+    return ms.length?wrong(1,ms.join('<br>')):solve(1);
+  }
+  if(n===2){
+    const a=num($('a2').value);
+    if(isNaN(a)||S.d2<0)return fb(2,'bad','크기를 입력하고 줄의 움직임도 골라 주세요.');
+    const ms=[];
+    if(!near(a,0))ms.push(near(a,400)?'①: 양쪽 팀의 힘을 모두 더하면 안 돼요. 두 팀은 반대 방향으로 당기고 있어요.':'①: A팀 힘의 합과 B팀 힘의 합을 다시 계산해 비교해 보세요.');
+    if(S.d2!==1)ms.push('②: 두 팀 힘의 합을 비교해 보세요. 한 사람의 힘이 가장 센 팀이 이기는 건 아니에요.');
+    return ms.length?wrong(2,ms.join('<br>')):solve(2,'두 팀 모두 200 N으로 알짜힘이 0이에요. 그래서 줄의 운동 상태가 변하지 않아요.<br>');
+  }
+  if(n===3)return sortCheck(3,S.s3,IT3);
+  if(n===4)return sortCheck(4,S.s4,IT4);
+  if(n===5){
+    const a=num($('a5').value);
+    if(isNaN(a)||S.d5a<0||S.d5b<0)return fb(5,'bad','크기를 입력하고 두 질문에도 답해 주세요.');
+    const ms=[];
+    if(!near(a,6))ms.push(near(a,14)?'①: 두 힘은 반대 방향이에요. 더하지 말고 빼야 해요.':'①: 당기는 힘과 마찰력의 크기를 다시 확인해 보세요.');
+    if(S.d5a!==1)ms.push('②: 알짜힘은 두 힘 중 큰 힘의 방향이에요.');
+    if(S.d5b!==0)ms.push('③: 알짜힘의 방향과 수레의 운동 방향을 비교해 보세요.');
+    return ms.length?wrong(5,ms.join('<br>')):solve(5,'알짜힘(오른쪽 6 N)이 운동 방향과 같아서 수레는 점점 빨라져요.<br>');
+  }
+}
+function hint(n){
+  if(S.solved[n-1])return;
+  if(!S.seen.has(n)){ if(S.hints<=0)return fb(n,'bad','남은 힌트가 없어요. 그림과 문제를 다시 꼼꼼히 읽어 보세요.'); S.hints--;S.seen.add(n);renderTop(); }
+  fb(n,'hint','<b>힌트</b> · '+HINT[n]);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const D=t.dataset;
+  if(t.id==='start'){S.t0=Date.now();S.timer=setInterval(tick,1000);renderTop();go(1);return;}
+  if(D.go){go(D.go);return;}
+  for(const k of ['d1','d2','d5a','d5b'])if(D[k]!==undefined){S[k]=+D[k];renderAll();return;}
+  if(D.i3!==undefined){S.s3[+D.i3]=+D.k;renderAll();return;}
+  if(D.i4!==undefined){S.s4[+D.i4]=+D.k;renderAll();return;}
+  if(D.ox!==undefined){S.ox[+D.ox]=D.v==='O';renderOX();return;}
+  if(D.check){const n=+D.check;if(D.next){n<5?go(n+1):go('v');}else if(!S.solved[n-1])check(n);return;}
+  if(D.hint){hint(+D.hint);return;}
+  if(t.id==='oxbtn'){
+    if(S.ox.includes(null))return fb('ox','bad','네 문장을 모두 판단해 주세요.');
+    const bad=S.ox.filter((v,i)=>v!==OX[i][1]).length;
+    if(bad){S.wrong++;fb('ox','bad',`4문장 중 <b>${bad}개</b>를 잘못 판단했어요. 감지기가 아직 꺼져 있습니다.`);shake('c-v');return;}
+    S.oxDone=true;renderOX();t.disabled=true;$('code').disabled=false;$('open').disabled=false;
+    fb('ox','good','오개념 감지기 통과! 비밀번호 입력판이 켜졌습니다.');$('code').focus();return;
+  }
+  if(t.id==='open'){
+    const v=$('code').value.trim();
+    if(v.length<5)return fb('v','bad','숫자 다섯 자리를 입력해 주세요.');
+    if(v!==CLUE.join('')){S.wrong++;fb('v','bad',S.solved.includes(0)?'아직 열지 못한 자물쇠가 있어요. 단서 노트를 확인하세요.':'비밀번호가 틀렸어요. 방 번호 순서대로 입력했는지 확인하세요.');shake('c-v');return;}
+    clearInterval(S.timer);const s=Math.floor((Date.now()-S.t0)/1000);const used=3-S.hints;
+    $('grade').textContent=used===0&&S.wrong<=2?'운동의 달인 — 거의 완벽한 탈출!':S.wrong<=6?'숙련 연구원 — 침착하게 탈출했어요.':'견습 연구원 — 탈출 성공! 틀렸던 방을 다시 정리해 봐요.';
+    $('sum').innerHTML=`걸린 시간 <b>${Math.floor(s/60)}분 ${s%60}초</b> · 사용한 힌트 <b>${used}번</b> · 틀린 횟수 <b>${S.wrong}번</b>`;
+    go('end');return;
+  }
+  if(t.id==='again'){clearInterval(S.timer);reset();}
+});
+$('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,5);});
+reset();
+}
+</script>
+</body>
+</html>
